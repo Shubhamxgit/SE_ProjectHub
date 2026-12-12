@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic RTM Defense Report - SE ProjectHub</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #212529;
+            background-color: #ffffff;
+            font-size: 12px;
+        }
+        .header-box {
+            border-bottom: 2px solid #0d6efd;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+        }
+        .table-rtm th {
+            background-color: #f1f5f9 !important;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 0.05em;
+        }
+        .badge {
+            font-weight: 500;
+            font-size: 10px;
+        }
+        .signature-box {
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            height: 120px;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                padding: 0;
+                margin: 0;
+            }
+            @page {
+                size: landscape;
+                margin: 10mm;
+            }
+            .table-rtm tr {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <!-- Top Action Bar (Hidden when printing) -->
+    <div class="no-print d-flex justify-content-between align-items-center mb-4 p-3 bg-light rounded border">
+        <div>
+            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-printer text-primary me-2"></i>Academic Project Viva Defense Print Layout</h5>
+            <small class="text-muted">Formatted for landscape printing, faculty evaluation portfolios, and external examiner reviews.</small>
+        </div>
+        <div class="d-flex gap-2">
+            <button onclick="window.print()" class="btn btn-primary d-flex align-items-center gap-1 shadow-sm">
+                <i class="bi bi-printer-fill"></i> Print / Save as PDF
+            </button>
+            <a href="{{ url_for('reports.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to RTM
+            </a>
+        </div>
+    </div>
+
+    <!-- Academic Header -->
+    <div class="header-box">
+        <div class="row align-items-center">
+            <div class="col-8">
+                <h4 class="fw-bold text-dark text-uppercase mb-1">Software Engineering Project Examination & Defense Portfolio</h4>
+                <h6 class="text-primary mb-1">SE ProjectHub &bull; Requirements Traceability Matrix (RTM) Verification Audit</h6>
+                <small class="text-muted">Syllabus-Aligned IEEE 830 SRS Verification, Agile Execution, and Quality Assurance Traceability</small>
+            </div>
+            <div class="col-4 text-end">
+                <div class="small fw-semibold">Academic Evaluation Date:</div>
+                <div class="fs-6 fw-bold text-dark">{{ evaluation_date }}</div>
+                <small class="text-muted">Document ID: SE-RTM-{{ matrix.summary.total_reqs }}SPEC</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Metadata Information Block -->
+    <div class="card mb-3 border">
+        <div class="card-body p-3">
+            <div class="row g-2">
+                <div class="col-4">
+                    <small class="text-muted d-block text-uppercase" style="font-size: 10px;">Project Title:</small>
+                    <strong class="fs-6">{{ selected_project.title if selected_project else "All Consolidated Projects Scope" }}</strong>
+                </div>
+                <div class="col-2">
+                    <small class="text-muted d-block text-uppercase" style="font-size: 10px;">Domain Category:</small>
+                    <strong>{{ selected_project.domain if selected_project else "Academic Software Engineering" }}</strong>
+                </div>
+                <div class="col-2">
+                    <small class="text-muted d-block text-uppercase" style="font-size: 10px;">Project Lifecycle:</small>
+                    <span class="badge bg-secondary">{{ selected_project.status if selected_project else "Multi-Project" }}</span>
+                </div>
+                <div class="col-4">
+                    <small class="text-muted d-block text-uppercase" style="font-size: 10px;">Repository / Source Control:</small>
+                    <span class="text-truncate d-block">{{ selected_project.repo_url if selected_project and selected_project.repo_url else "Internal Academic Artifact" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Traceability Audit Summary Table -->
+    <div class="row g-2 mb-3">
+        <div class="col">
+            <div class="border rounded p-2 text-center bg-light">
+                <small class="text-muted d-block">Total Specifications</small>
+                <strong class="fs-6">{{ matrix.summary.total_reqs }}</strong>
+            </div>
+        </div>
+        <div class="col">
+            <div class="border rounded p-2 text-center bg-light">
+                <small class="text-muted d-block">Task Breakdown Coverage</small>
+                <strong class="fs-6 text-success">{{ matrix.summary.task_coverage_pct }}% ({{ matrix.summary.reqs_with_tasks }}/{{ matrix.summary.total_reqs }})</strong>
+            </div>
+        </div>
+        <div class="col">
+            <div class="border rounded p-2 text-center bg-light">
+                <small class="text-muted d-block">QA Verification Coverage</small>
+                <strong class="fs-6 text-info">{{ matrix.summary.test_coverage_pct }}% ({{ matrix.summary.reqs_with_tests }}/{{ matrix.summary.total_reqs }})</strong>
+            </div>
+        </div>
+        <div class="col">
+            <div class="border rounded p-2 text-center bg-light">
+                <small class="text-muted d-block">Failing Verification Tests</small>
+                <strong class="fs-6 {% if matrix.summary.reqs_with_failed_tests > 0 %}text-danger{% else %}text-success{% endif %}">
+                    {{ matrix.summary.reqs_with_failed_tests }}
+                </strong>
+            </div>
+        </div>
+        <div class="col">
+            <div class="border rounded p-2 text-center bg-light">
+                <small class="text-muted d-block">Unresolved Defect Hazards</small>
+                <strong class="fs-6 {% if matrix.summary.reqs_with_unresolved_bugs > 0 %}text-danger{% else %}text-success{% endif %}">
+                    {{ matrix.summary.reqs_with_unresolved_bugs }}
+                </strong>
+            </div>
+        </div>
+        <div class="col">
+            <div class="border rounded p-2 text-center bg-light">
+                <small class="text-muted d-block">Traceability Health</small>
+                <strong class="fs-6 text-primary">{{ matrix.summary.health_pct }}%</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Traceability Table -->
+    <table class="table table-bordered table-sm table-rtm align-middle mb-4">
+        <thead>
+            <tr>
+                <th style="width: 26%;">SRS Requirement Specification</th>
+                <th style="width: 24%;">Agile Task Breakdown</th>
+                <th style="width: 24%;">QA Test Case Verification</th>
+                <th style="width: 16%;">Associated Defects</th>
+                <th style="width: 10%;" class="text-center">Audit Result</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in matrix.rows %}
+            {% set req = row.requirement %}
+            <tr>
+                <!-- Requirement -->
+                <td>
+                    <div class="fw-bold text-dark">{{ req.req_code }}: {{ req.title }}</div>
+                    <div class="small text-muted mb-1">{{ req.description }}</div>
+                    <div>
+                        <span class="badge bg-secondary">{{ req.category }}</span>
+                        <span class="badge bg-dark">{{ req.priority }}</span>
+                        <span class="badge bg-light text-dark border">{{ req.status }}</span>
+                    </div>
+                </td>
+
+                <!-- Linked Tasks -->
+                <td>
+                    {% if not row.tasks %}
+                    <span class="text-danger fw-semibold"><i class="bi bi-x-circle"></i> No Tasks Linked</span>
+                    {% else %}
+                        {% for t in row.tasks %}
+                        <div class="small border-bottom py-1">
+                            <strong>{{ t.task_code }}:</strong> {{ t.title }} &bull; 
+                            <span class="badge bg-secondary" style="font-size: 9px;">{{ t.status }} ({{ t.story_points }}pts)</span>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </td>
+
+                <!-- Linked Test Cases -->
+                <td>
+                    {% if not row.test_cases %}
+                    <span class="text-warning text-dark fw-semibold"><i class="bi bi-exclamation-triangle"></i> No Test Cases</span>
+                    {% else %}
+                        {% for tc in row.test_cases %}
+                        <div class="small border-bottom py-1">
+                            <strong>{{ tc.tc_code }}:</strong> {{ tc.title }} &bull; 
+                            <span class="badge {% if tc.status == 'Passed' %}bg-success{% elif tc.status == 'Failed' %}bg-danger{% else %}bg-secondary{% endif %}" style="font-size: 9px;">
+                                {{ tc.status }}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </td>
+
+                <!-- Associated Defects -->
+                <td>
+                    {% if not row.bugs %}
+                    <span class="text-success small"><i class="bi bi-check2"></i> 0 Defects</span>
+                    {% else %}
+                        {% for b in row.bugs %}
+                        <div class="small border-bottom py-1">
+                            <strong>{{ b.bug_code }}:</strong> {{ b.title }}
+                            <span class="badge bg-danger" style="font-size: 9px;">{{ b.severity }}/{{ b.status }}</span>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </td>
+
+                <!-- Status -->
+                <td class="text-center">
+                    {% if row.is_complete %}
+                    <span class="badge bg-success">Complete</span>
+                    {% else %}
+                    <span class="badge bg-warning text-dark">Gaps</span>
+                    <div class="text-muted" style="font-size: 9px;">{{ row.gaps|join(', ') }}</div>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Academic Evaluation Certification Sign-Off Block -->
+    <div class="row g-3 mt-4 pt-2 border-top">
+        <div class="col-4">
+            <div class="signature-box d-flex flex-column justify-content-between">
+                <div>
+                    <strong class="d-block text-dark">Student Project Team Lead</strong>
+                    <small class="text-muted">Verification of Traceability Accuracy</small>
+                </div>
+                <div class="border-top pt-1 text-muted small">
+                    Signature &amp; Date: _______________________
+                </div>
+            </div>
+        </div>
+
+        <div class="col-4">
+            <div class="signature-box d-flex flex-column justify-content-between">
+                <div>
+                    <strong class="d-block text-dark">Internal Faculty Guide</strong>
+                    <small class="text-muted">Software Engineering Syllabus Assessment</small>
+                </div>
+                <div class="border-top pt-1 text-muted small d-flex justify-content-between">
+                    <span>Marks Awarded: _____ / 50</span>
+                    <span>Signature: _________________</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-4">
+            <div class="signature-box d-flex flex-column justify-content-between">
+                <div>
+                    <strong class="d-block text-dark">External Examiner / Viva Committee</strong>
+                    <small class="text-muted">Final Project Evaluation &amp; Approval</small>
+                </div>
+                <div class="border-top pt-1 text-muted small d-flex justify-content-between">
+                    <span>Grade: [  ] Approved</span>
+                    <span>Signature: _________________</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
+

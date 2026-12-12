@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Add Requirement - {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('requirements.index', project_id=project.id) }}">Requirements</a></li>
+                <li class="breadcrumb-item active">New Requirement</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-plus-circle text-primary me-2"></i>Catalog New Requirement
+        </h1>
+        <p class="text-muted small mb-0">Define functional or non-functional requirement with MoSCoW prioritization.</p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('requirements.index', project_id=project.id) }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Requirements
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+
+                <form method="POST" action="{{ url_for('requirements.create', project_id=project.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label fw-semibold small">Requirement Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               value="{{ title or '' }}" placeholder="e.g. User Authentication with Bcrypt Password Hashing" required autofocus>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label for="category" class="form-label fw-semibold small">Category <span class="text-danger">*</span></label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="Functional" {% if category == 'Functional' or not category %}selected{% endif %}>Functional Requirement (FR)</option>
+                                <option value="Non-Functional" {% if category == 'Non-Functional' %}selected{% endif %}>Non-Functional Requirement (NFR)</option>
+                                <option value="Constraint" {% if category == 'Constraint' %}selected{% endif %}>Technical / Legal Constraint</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="priority" class="form-label fw-semibold small">MoSCoW Priority <span class="text-danger">*</span></label>
+                            <select class="form-select" id="priority" name="priority" required>
+                                <option value="Must Have" {% if priority == 'Must Have' or not priority %}selected{% endif %}>Must Have (Critical MVP)</option>
+                                <option value="Should Have" {% if priority == 'Should Have' %}selected{% endif %}>Should Have (High Priority)</option>
+                                <option value="Could Have" {% if priority == 'Could Have' %}selected{% endif %}>Could Have (Desirable)</option>
+                                <option value="Won't Have" {% if priority == "Won't Have" %}selected{% endif %}>Won't Have (Deferred)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="status" class="form-label fw-semibold small">Lifecycle Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="Draft" {% if status == 'Draft' or not status %}selected{% endif %}>Draft</option>
+                                <option value="Approved" {% if status == 'Approved' %}selected{% endif %}>Approved</option>
+                                <option value="In Progress" {% if status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                <option value="Implemented" {% if status == 'Implemented' %}selected{% endif %}>Implemented</option>
+                                <option value="Verified" {% if status == 'Verified' %}selected{% endif %}>Verified (Tested)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="description" class="form-label fw-semibold small">Detailed Description & Acceptance Criteria <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="5" 
+                                  placeholder="Describe the functional flow, system inputs/outputs, and acceptance conditions..." required>{{ description or '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{{ url_for('requirements.index', project_id=project.id) }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i>Save Requirement
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

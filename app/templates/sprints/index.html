@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Sprint Management - {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></li>
+                <li class="breadcrumb-item active">Sprint Management</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-arrow-repeat text-primary me-2"></i>Agile Sprint Cycles & Velocity
+        </h1>
+        <p class="text-muted small mb-0">Plan iterative sprint cycles, set sprint goals, and track completed velocity.</p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0 gap-2">
+        <a href="{{ url_for('sprints.create', project_id=project.id) }}" class="btn btn-primary d-flex align-items-center gap-1 shadow-sm">
+            <i class="bi bi-plus-circle"></i>
+            <span>Create Sprint</span>
+        </a>
+    </div>
+</div>
+
+<!-- Velocity & Progress Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm border-start border-primary border-4">
+            <div class="card-body p-3">
+                <div class="text-muted small fw-semibold text-uppercase">Team Velocity</div>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="fw-bold mb-0 text-dark">{{ average_velocity }}</h3>
+                    <small class="text-muted">Avg Story Pts / Sprint</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm border-start border-success border-4">
+            <div class="card-body p-3">
+                <div class="text-muted small fw-semibold text-uppercase">Completed Sprints</div>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="fw-bold mb-0 text-dark">{{ completed_count }}</h3>
+                    <small class="text-muted">Iterations Delivered</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm border-start border-warning border-4">
+            <div class="card-body p-3">
+                <div class="text-muted small fw-semibold text-uppercase">Unassigned Backlog</div>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="fw-bold mb-0 text-dark">{{ unassigned_backlog|length }}</h3>
+                    <small class="text-muted">Tasks awaiting sprint</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sprints List -->
+{% if sprints %}
+<div class="row g-4 mb-4">
+    {% for sp in sprints %}
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4 d-flex flex-column">
+                
+                <!-- Sprint Header -->
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-1">{{ sp.sprint_name }}</h5>
+                        <small class="text-muted">
+                            <i class="bi bi-calendar-event me-1"></i>{{ sp.start_date.strftime('%d %b %Y') }} &ndash; {{ sp.end_date.strftime('%d %b %Y') }}
+                        </small>
+                    </div>
+                    {% if sp.status == 'Active' %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">Active Sprint</span>
+                    {% elif sp.status == 'Completed' %}
+                        <span class="badge bg-secondary-subtle text-secondary border">Completed</span>
+                    {% else %}
+                        <span class="badge bg-info-subtle text-info border border-info-subtle">Planned</span>
+                    {% endif %}
+                </div>
+
+                <!-- Sprint Goal -->
+                {% if sp.goal %}
+                <div class="p-2 bg-light rounded small text-secondary mb-3">
+                    <strong>Goal:</strong> {{ sp.goal }}
+                </div>
+                {% endif %}
+
+                <!-- Story Points & Progress Bar -->
+                <div class="mb-3 mt-auto">
+                    <div class="d-flex justify-content-between text-muted small mb-1">
+                        <span>Sprint Progress</span>
+                        <span class="fw-bold text-dark">{{ sp.completed_points }} / {{ sp.total_points }} Story Points ({{ sp.progress_percentage }}%)</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar {% if sp.status == 'Completed' %}bg-secondary{% else %}bg-primary{% endif %}" 
+                             role="progressbar" style="width: {{ sp.progress_percentage }}%;" 
+                             aria-valuenow="{{ sp.progress_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                </div>
+
+                <!-- Sprint Tasks Preview -->
+                <div class="small mb-3">
+                    <span class="text-muted fw-semibold">Tasks in Sprint: </span>
+                    <span class="badge bg-light text-dark border">{{ sp.tasks.count() }} Tasks</span>
+                </div>
+
+                <!-- Footer Actions -->
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                    <a href="{{ url_for('tasks.index', project_id=project.id, sprint_id=sp.id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-kanban me-1"></i>View in Kanban
+                    </a>
+                    
+                    <div class="btn-group btn-group-sm">
+                        <a href="{{ url_for('sprints.edit', sprint_id=sp.id, project_id=project.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-pencil me-1"></i>Edit
+                        </a>
+                        {% if can_manage %}
+                        <form method="POST" action="{{ url_for('sprints.delete', sprint_id=sp.id, project_id=project.id) }}" 
+                              class="d-inline" onsubmit="return confirm('Delete sprint {{ sp.sprint_name }}? Tasks will be released to Backlog.');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card border-0 shadow-sm text-center py-5 mb-4">
+    <div class="card-body">
+        <i class="bi bi-arrow-repeat fs-1 text-secondary d-block mb-2"></i>
+        <h5 class="fw-bold text-dark">No Sprints Created Yet</h5>
+        <p class="text-muted small mb-3">Organize your development work into 1-2 week Agile Scrum sprints.</p>
+        <a href="{{ url_for('sprints.create', project_id=project.id) }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>Create First Sprint
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Backlog Tasks Section (Ready for Sprint Assignment) -->
+{% if unassigned_backlog %}
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-inbox text-warning me-2"></i>Product Backlog Tasks (Unassigned to Sprints)
+        </h5>
+        <span class="badge bg-warning-subtle text-warning border border-warning-subtle">{{ unassigned_backlog|length }} Ready</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th style="width: 100px;">Task Code</th>
+                        <th>Title</th>
+                        <th>Story Points</th>
+                        <th>Assignee</th>
+                        <th class="text-end">Assign to Sprint</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in unassigned_backlog %}
+                    <tr>
+                        <td><span class="badge bg-light text-primary border font-monospace">{{ task.task_code }}</span></td>
+                        <td class="fw-semibold">{{ task.title }}</td>
+                        <td><span class="badge bg-secondary-subtle text-dark border">{{ task.story_points }} pts</span></td>
+                        <td class="small text-muted">{{ task.assignee.full_name if task.assignee else 'Unassigned' }}</td>
+                        <td class="text-end">
+                            {% if sprints %}
+                            <form method="POST" action="{{ url_for('sprints.assign_tasks', sprint_id=sprints[0].id, project_id=project.id) }}" class="d-inline-flex gap-1">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="task_ids" value="{{ task.id }}">
+                                <select class="form-select form-select-sm" name="sprint_select" onchange="this.form.action='{{ url_for('sprints.index', project_id=project.id) }}' + this.value + '/assign-tasks'; this.form.submit();">
+                                    <option value="" disabled selected>Move to Sprint...</option>
+                                    {% for sp in sprints %}
+                                        <option value="{{ sp.id }}">{{ sp.sprint_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                            {% else %}
+                            <small class="text-muted">Create sprint first</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+

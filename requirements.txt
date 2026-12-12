@@ -1,0 +1,9 @@
+# SE ProjectHub – Dependencies
+# Academic Student Project Management System
+
+Flask>=3.0.0
+Flask-SQLAlchemy>=3.1.0
+Flask-WTF>=1.2.0
+Werkzeug>=3.0.0
+python-dotenv>=1.0.0
+pytest>=8.0.0

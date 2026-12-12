@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Create Test Case - {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('qa.index', project_id=project.id) }}">QA Testing</a></li>
+                <li class="breadcrumb-item active">New Test Case</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-plus-circle text-primary me-2"></i>Author Test Case
+        </h1>
+        <p class="text-muted small mb-0">Formulate formal software test cases linked to requirements.</p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('qa.index', project_id=project.id) }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to QA Suite
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+
+                <form method="POST" action="{{ url_for('qa.create_test_case', project_id=project.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label fw-semibold small">Test Case Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               value="{{ title or '' }}" placeholder="e.g. Verify password hashing on student registration" required autofocus>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="requirement_id" class="form-label fw-semibold small">Linked Requirement (RTM Traceability)</label>
+                        <select class="form-select" id="requirement_id" name="requirement_id">
+                            <option value="">No Direct Requirement</option>
+                            {% for req in requirements %}
+                                <option value="{{ req.id }}">{{ req.req_code }}: {{ req.title|truncate(45) }} ({{ req.priority }})</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Linking a requirement ensures this test validates a specific project feature.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="pre_conditions" class="form-label fw-semibold small">Pre-Conditions (System State)</label>
+                        <textarea class="form-control" id="pre_conditions" name="pre_conditions" rows="2" 
+                                  placeholder="e.g. User is on the registration page; database is initialized with SQLite FKs active.">{{ pre_conditions or '' }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="test_steps" class="form-label fw-semibold small">Step-by-Step Test Procedure <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="test_steps" name="test_steps" rows="4" 
+                                  placeholder="1. Enter name 'John Doe'&#10;2. Enter email 'john@college.edu'&#10;3. Enter 8-character password&#10;4. Submit form" required>{{ test_steps or '' }}</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="expected_result" class="form-label fw-semibold small">Expected Result <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="expected_result" name="expected_result" rows="3" 
+                                  placeholder="e.g. User account created in database; password stored as Scrypt hash; redirected to login with success flash." required>{{ expected_result or '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{{ url_for('qa.index', project_id=project.id) }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i>Save Test Case
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Requirements (MoSCoW) - {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></li>
+                <li class="breadcrumb-item active">Requirements Catalog</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-card-checklist text-primary me-2"></i>Requirements Engineering (MoSCoW)
+        </h1>
+        <p class="text-muted small mb-0">Formal software requirements specifications with prioritization and traceability linkage.</p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0 gap-2">
+        <a href="{{ url_for('requirements.create', project_id=project.id) }}" class="btn btn-primary d-flex align-items-center gap-1 shadow-sm">
+            <i class="bi bi-plus-circle"></i>
+            <span>Add Requirement</span>
+        </a>
+    </div>
+</div>
+
+<!-- MoSCoW Distribution Metrics Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm border-start border-danger border-4">
+            <div class="card-body p-3">
+                <div class="text-muted small fw-semibold text-uppercase">Must Have</div>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="fw-bold mb-0 text-dark">{{ must_count }}</h3>
+                    <small class="text-muted">Critical MVP</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm border-start border-warning border-4">
+            <div class="card-body p-3">
+                <div class="text-muted small fw-semibold text-uppercase">Should Have</div>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="fw-bold mb-0 text-dark">{{ should_count }}</h3>
+                    <small class="text-muted">High value</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm border-start border-info border-4">
+            <div class="card-body p-3">
+                <div class="text-muted small fw-semibold text-uppercase">Could Have</div>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="fw-bold mb-0 text-dark">{{ could_count }}</h3>
+                    <small class="text-muted">Desirable</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm border-start border-secondary border-4">
+            <div class="card-body p-3">
+                <div class="text-muted small fw-semibold text-uppercase">Won't Have</div>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h3 class="fw-bold mb-0 text-dark">{{ wont_count }}</h3>
+                    <small class="text-muted">Deferred</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters Bar -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-2 px-3">
+        <form method="GET" action="{{ url_for('requirements.index') }}" class="row g-2 align-items-center">
+            <input type="hidden" name="project_id" value="{{ project.id }}">
+            <div class="col-auto">
+                <span class="small fw-semibold text-muted"><i class="bi bi-funnel me-1"></i>Filter by:</span>
+            </div>
+            <div class="col-auto">
+                <select name="priority" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">All MoSCoW Priorities</option>
+                    <option value="Must Have" {% if priority_filter == 'Must Have' %}selected{% endif %}>Must Have</option>
+                    <option value="Should Have" {% if priority_filter == 'Should Have' %}selected{% endif %}>Should Have</option>
+                    <option value="Could Have" {% if priority_filter == 'Could Have' %}selected{% endif %}>Could Have</option>
+                    <option value="Won't Have" {% if priority_filter == "Won't Have" %}selected{% endif %}>Won't Have</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <select name="category" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">All Categories</option>
+                    <option value="Functional" {% if category_filter == 'Functional' %}selected{% endif %}>Functional</option>
+                    <option value="Non-Functional" {% if category_filter == 'Non-Functional' %}selected{% endif %}>Non-Functional</option>
+                    <option value="Constraint" {% if category_filter == 'Constraint' %}selected{% endif %}>Constraint</option>
+                </select>
+            </div>
+            {% if category_filter or priority_filter %}
+            <div class="col-auto">
+                <a href="{{ url_for('requirements.index', project_id=project.id) }}" class="btn btn-sm btn-link text-decoration-none">Clear Filters</a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Requirements Catalog Table -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-list-check text-primary me-2"></i>Requirements Register ({{ requirements|length }})
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        {% if requirements %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th style="width: 110px;">Req Code</th>
+                        <th>Title & Description</th>
+                        <th>Category</th>
+                        <th>MoSCoW</th>
+                        <th>Status</th>
+                        <th>Traceability</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in requirements %}
+                    <tr>
+                        <td>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
+                                {{ req.req_code }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong class="text-dark d-block">{{ req.title }}</strong>
+                            <small class="text-secondary d-block" style="max-width: 450px;">{{ req.description|truncate(120) }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-secondary border small">{{ req.category }}</span>
+                        </td>
+                        <td>
+                            {% if req.priority == 'Must Have' %}
+                                <span class="badge bg-danger">Must Have</span>
+                            {% elif req.priority == 'Should Have' %}
+                                <span class="badge bg-warning text-dark">Should Have</span>
+                            {% elif req.priority == 'Could Have' %}
+                                <span class="badge bg-info text-dark">Could Have</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Won't Have</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border small">{{ req.status }}</span>
+                        </td>
+                        <td>
+                            <small class="text-muted d-block">
+                                <i class="bi bi-kanban me-1"></i>{{ req.tasks.count() }} Tasks
+                            </small>
+                            <small class="text-muted d-block">
+                                <i class="bi bi-bug me-1"></i>{{ req.test_cases.count() }} Tests
+                            </small>
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('requirements.edit', req_id=req.id, project_id=project.id) }}" class="btn btn-outline-secondary" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% if can_manage %}
+                                <form method="POST" action="{{ url_for('requirements.delete', req_id=req.id, project_id=project.id) }}" 
+                                      class="d-inline" onsubmit="return confirm('Delete requirement {{ req.req_code }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-card-checklist fs-1 text-secondary d-block mb-2"></i>
+            <h5 class="fw-bold text-dark">No Requirements Found</h5>
+            <p class="text-muted small mb-3">No software requirements match your active filter. Add your first functional requirement.</p>
+            <a href="{{ url_for('requirements.create', project_id=project.id) }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>Add Requirement
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

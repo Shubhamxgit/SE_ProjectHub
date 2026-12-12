@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Provision Faculty Guide - Admin Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+                <li class="breadcrumb-item active">Admin Portal</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-person-badge-fill text-primary me-2"></i>Provision Faculty Guide Account
+        </h1>
+        <p class="text-muted small mb-0">Administrator-controlled creation of verified academic project guides.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-person-plus me-1 text-primary"></i>New Faculty Account Form</h6>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('auth.admin_create_faculty') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="full_name" class="form-label fw-semibold small">Faculty Full Name & Title</label>
+                        <input type="text" class="form-control" id="full_name" name="full_name" 
+                               placeholder="e.g. Dr. Jane Smith, Ph.D." required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label fw-semibold small">Academic Faculty Email</label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               placeholder="prof.smith@college.edu" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label fw-semibold small">Initial Password (min 8 chars)</label>
+                        <input type="password" class="form-control" id="password" name="password" 
+                               placeholder="Minimum 8 characters" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="confirm_password" class="form-label fw-semibold small">Confirm Initial Password</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" 
+                               placeholder="Repeat password" required>
+                    </div>
+
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-primary py-2 fw-semibold shadow-sm">
+                            <i class="bi bi-shield-check me-1"></i>Provision Faculty Account
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-mortarboard me-1 text-primary"></i>Active Faculty Guides</h6>
+                <span class="badge bg-secondary-subtle text-secondary">{{ faculty_list|length }} Registered</span>
+            </div>
+            <div class="card-body p-0">
+                {% if faculty_list %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Created</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fac in faculty_list %}
+                            <tr>
+                                <td class="fw-semibold">{{ fac.full_name }}</td>
+                                <td class="text-secondary small">{{ fac.email }}</td>
+                                <td><span class="badge bg-primary text-uppercase">{{ fac.role }}</span></td>
+                                <td class="text-muted small">{{ fac.created_at.strftime('%Y-%m-%d') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
+                    No faculty accounts provisioned yet. Use the form on the left or the <code>flask create-faculty</code> CLI command.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

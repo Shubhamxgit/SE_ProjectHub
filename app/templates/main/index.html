@@ -1,0 +1,654 @@
+{% extends "base.html" %}
+
+{% block title %}System Architecture & Analytics Dashboard{% endblock %}
+
+{% block content %}
+<!-- Top Header & Project Scope Selector -->
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <h1 class="h2 fw-bold text-dark mb-1">
+            <i class="bi bi-speedometer2 text-primary me-2"></i>SE ProjectHub System Dashboard
+        </h1>
+        <p class="text-muted mb-0">
+            Academic Software Engineering Management System &bull; Live SDLC Analytics & Traceability Platform
+        </p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0 gap-2 align-items-center">
+        {% if metrics and metrics.user_projects %}
+        <form method="GET" action="{{ url_for('main.index') }}" class="d-flex align-items-center gap-2">
+            <label for="projectSelector" class="small fw-semibold text-muted d-none d-md-inline text-nowrap">Filter Project:</label>
+            <select name="project_id" id="projectSelector" class="form-select form-select-sm shadow-sm" onchange="this.form.submit()">
+                <option value="" {% if not metrics.selected_project %}selected{% endif %}>&bull; All Authorized Projects ({{ metrics.user_projects|length }})</option>
+                {% for proj in metrics.user_projects %}
+                <option value="{{ proj.id }}" {% if metrics.selected_project and metrics.selected_project.id == proj.id %}selected{% endif %}>
+                    {{ proj.title }} [{{ proj.status }}]
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+        {% endif %}
+        <a href="{{ url_for('reports.index') }}" class="btn btn-sm btn-primary d-flex align-items-center gap-1 shadow-sm">
+            <i class="bi bi-file-earmark-bar-graph"></i>
+            <span>RTM Traceability Matrix</span>
+        </a>
+        <a href="{{ url_for('projects.create') }}" class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1">
+            <i class="bi bi-plus-circle"></i>
+            <span>New Project</span>
+        </a>
+    </div>
+</div>
+
+{% if metrics %}
+    {% if not metrics.has_projects %}
+    <!-- Empty State: No Projects Created or Assigned -->
+    <div class="card border-0 shadow-sm mb-4 bg-white text-center py-5 px-4">
+        <div class="mx-auto mb-3 text-primary bg-primary-subtle rounded-circle p-3 d-inline-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
+            <i class="bi bi-folder2-open fs-2"></i>
+        </div>
+        <h4 class="fw-bold text-dark mb-2">No Projects Initialized Yet</h4>
+        <p class="text-muted mx-auto mb-4" style="max-width: 550px;">
+            You are not currently assigned to any software engineering projects. Start by creating an academic project or ask your project guide / team lead to add you.
+        </p>
+        <div class="d-flex justify-content-center gap-2">
+            <a href="{{ url_for('projects.create') }}" class="btn btn-primary d-flex align-items-center gap-1">
+                <i class="bi bi-plus-lg"></i> Initialize First Project
+            </a>
+            <a href="{{ url_for('projects.index') }}" class="btn btn-outline-secondary">
+                View Project Roster
+            </a>
+        </div>
+    </div>
+    {% else %}
+
+    <!-- Metric Scope Indicator -->
+    <div class="alert alert-info border-0 shadow-sm d-flex align-items-center justify-content-between mb-4">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-info-circle-fill fs-5"></i>
+            <span>
+                Displaying metrics for: <strong>{{ metrics.selected_project.title if metrics.selected_project else "All Authorized Projects (" ~ metrics.projects_count ~ " Projects)" }}</strong>
+                {% if metrics.selected_project %}
+                &bull; Status: <span class="badge bg-secondary">{{ metrics.selected_project.status }}</span>
+                &bull; Domain: <span class="badge bg-light text-dark">{{ metrics.selected_project.domain }}</span>
+                {% endif %}
+            </span>
+        </div>
+        {% if metrics.selected_project %}
+        <a href="{{ url_for('projects.detail', project_id=metrics.selected_project.id) }}" class="btn btn-sm btn-outline-info bg-white text-dark py-1 px-2">
+            Open Project Workspace <i class="bi bi-arrow-right"></i>
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- 7 Project Management Analytics KPI Cards -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Total Projects & Status -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100 border-0 shadow-sm border-start border-primary border-4">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">1. Projects Scope</span>
+                            <h3 class="fw-bold mb-0 mt-1">{{ metrics.projects_count }}</h3>
+                        </div>
+                        <div class="bg-primary-subtle text-primary rounded p-2">
+                            <i class="bi bi-folder2-open fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top small text-secondary">
+                        <span class="badge bg-success-subtle text-success me-1">{{ metrics.projects_by_status['In Progress'] }} Active</span>
+                        <span class="badge bg-secondary-subtle text-secondary me-1">{{ metrics.projects_by_status['Planning'] }} Plan</span>
+                        <span class="badge bg-info-subtle text-info">{{ metrics.projects_by_status['Completed'] }} Done</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Requirements & MoSCoW -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100 border-0 shadow-sm border-start border-info border-4">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">2. Requirements</span>
+                            <h3 class="fw-bold mb-0 mt-1">{{ metrics.requirements_count }}</h3>
+                        </div>
+                        <div class="bg-info-subtle text-info rounded p-2">
+                            <i class="bi bi-card-checklist fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top small text-secondary">
+                        <span class="badge bg-danger-subtle text-danger me-1">{{ metrics.requirements_by_priority['Must Have'] }} Must</span>
+                        <span class="badge bg-warning-subtle text-warning me-1">{{ metrics.requirements_by_priority['Should Have'] }} Should</span>
+                        <span class="badge bg-light text-dark">{{ metrics.requirements_by_type['Functional'] }} Func</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Kanban Tasks & Points -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100 border-0 shadow-sm border-start border-success border-4">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">3. Tasks / Points</span>
+                            <h3 class="fw-bold mb-0 mt-1">{{ metrics.tasks_count }} <span class="fs-6 text-muted fw-normal">({{ metrics.completed_story_points }}/{{ metrics.total_story_points }} pts)</span></h3>
+                        </div>
+                        <div class="bg-success-subtle text-success rounded p-2">
+                            <i class="bi bi-kanban fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top small text-secondary">
+                        <span class="badge bg-primary-subtle text-primary me-1">{{ metrics.tasks_by_status['In Progress'] }} WIP</span>
+                        <span class="badge bg-success-subtle text-success me-1">{{ metrics.tasks_by_status['Done'] }} Done</span>
+                        <span class="badge bg-secondary-subtle text-secondary">{{ metrics.tasks_by_status['Backlog'] }} Backlog</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Sprint Velocity & Progress -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="card h-100 border-0 shadow-sm border-start border-warning border-4">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">4. Sprint Progress</span>
+                            <h3 class="fw-bold mb-0 mt-1">{{ metrics.sprint_progress_pct }}%</h3>
+                        </div>
+                        <div class="bg-warning-subtle text-warning rounded p-2">
+                            <i class="bi bi-arrow-repeat fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top small text-secondary">
+                        <span>{{ metrics.active_sprints_count }} Active &bull; Velocity: <strong>{{ metrics.average_velocity }} pts</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Risks & Exposure -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="card h-100 border-0 shadow-sm border-start border-secondary border-4">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">5. Risk Exposure</span>
+                            <h3 class="fw-bold mb-0 mt-1">{{ metrics.risks_count }} <span class="fs-6 text-muted fw-normal">({{ metrics.open_risks_count }} Open)</span></h3>
+                        </div>
+                        <div class="bg-secondary-subtle text-secondary rounded p-2">
+                            <i class="bi bi-exclamation-triangle fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top small text-secondary">
+                        <span class="badge bg-dark me-1">{{ metrics.risks_by_level['Critical'] }} Critical</span>
+                        <span class="badge bg-danger me-1">{{ metrics.risks_by_level['High'] }} High</span>
+                        <span class="badge bg-warning text-dark me-1">{{ metrics.risks_by_level['Medium'] }} Med</span>
+                        <span class="badge bg-success">{{ metrics.risks_by_level['Low'] }} Low</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. QA Test Cases (Passed, Failed, Not Run) -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="card h-100 border-0 shadow-sm border-start border-info border-4">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">6. QA Test Cases</span>
+                            <h3 class="fw-bold mb-0 mt-1">{{ metrics.pass_rate }}% <span class="fs-6 text-muted fw-normal">Pass Rate</span></h3>
+                        </div>
+                        <div class="bg-info-subtle text-info rounded p-2">
+                            <i class="bi bi-check2-circle fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top small text-secondary">
+                        <span class="badge bg-success me-1">{{ metrics.tests_passed }} Passed</span>
+                        <span class="badge bg-danger me-1">{{ metrics.tests_failed }} Failed</span>
+                        <span class="badge bg-secondary">{{ metrics.tests_not_run }} Not Run</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. Open Bugs & Severity -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="card h-100 border-0 shadow-sm border-start border-danger border-4">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">7. Open Defects</span>
+                            <h3 class="fw-bold mb-0 mt-1 text-danger">{{ metrics.open_bugs_count }} <span class="fs-6 text-muted fw-normal">({{ metrics.bugs_count }} Total)</span></h3>
+                        </div>
+                        <div class="bg-danger-subtle text-danger rounded p-2">
+                            <i class="bi bi-bug fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top small text-secondary">
+                        <span class="badge bg-dark me-1">{{ metrics.bugs_by_severity['Blocker'] }} Blocker</span>
+                        <span class="badge bg-danger me-1">{{ metrics.bugs_by_severity['Major'] }} Major</span>
+                        <span class="badge bg-warning text-dark me-1">{{ metrics.bugs_by_severity['Minor'] }} Minor</span>
+                        <span class="badge bg-secondary">{{ metrics.bugs_by_severity['Trivial'] }} Trivial</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts & Detailed Aggregations Grid -->
+    <div class="row g-4 mb-4">
+        <!-- Requirements MoSCoW & Types Chart -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 fs-6"><i class="bi bi-card-checklist text-primary me-2"></i>Requirements MoSCoW & Classification</h5>
+                    <a href="{{ url_for('requirements.index') }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.75rem;">Manage Reqs</a>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row align-items-center">
+                        <div class="col-sm-6 text-center">
+                            <div style="height: 180px; position: relative;">
+                                <canvas id="requirementsChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 mt-3 mt-sm-0">
+                            <h6 class="text-muted small text-uppercase fw-semibold mb-2">MoSCoW Prioritization:</h6>
+                            <ul class="list-unstyled small mb-3">
+                                <li class="d-flex justify-content-between py-1 border-bottom">
+                                    <span><span class="badge bg-danger me-1">&bull;</span>Must Have</span>
+                                    <strong class="text-dark">{{ metrics.requirements_by_priority['Must Have'] }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-1 border-bottom">
+                                    <span><span class="badge bg-warning text-dark me-1">&bull;</span>Should Have</span>
+                                    <strong class="text-dark">{{ metrics.requirements_by_priority['Should Have'] }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-1 border-bottom">
+                                    <span><span class="badge bg-info text-dark me-1">&bull;</span>Could Have</span>
+                                    <strong class="text-dark">{{ metrics.requirements_by_priority['Could Have'] }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-1">
+                                    <span><span class="badge bg-secondary me-1">&bull;</span>Won't Have</span>
+                                    <strong class="text-dark">{{ metrics.requirements_by_priority["Won't Have"] }}</strong>
+                                </li>
+                            </ul>
+                            <h6 class="text-muted small text-uppercase fw-semibold mb-1">Requirement Categories:</h6>
+                            <div class="d-flex gap-1 flex-wrap">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Functional: {{ metrics.requirements_by_type['Functional'] }}</span>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Non-Functional: {{ metrics.requirements_by_type['Non-Functional'] }}</span>
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Constraint: {{ metrics.requirements_by_type['Constraint'] }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kanban Tasks Status Distribution -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 fs-6"><i class="bi bi-kanban text-success me-2"></i>Agile Kanban Workflow & Story Points</h5>
+                    <a href="{{ url_for('tasks.index') }}" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.75rem;">Kanban Board</a>
+                </div>
+                <div class="card-body p-3">
+                    <div style="height: 180px; position: relative;">
+                        <canvas id="kanbanChart"></canvas>
+                    </div>
+                    <div class="row text-center mt-3 pt-2 border-top g-2">
+                        <div class="col">
+                            <small class="text-muted d-block">Backlog</small>
+                            <span class="fw-bold fs-6">{{ metrics.tasks_by_status['Backlog'] }}</span>
+                        </div>
+                        <div class="col">
+                            <small class="text-muted d-block">To Do</small>
+                            <span class="fw-bold fs-6">{{ metrics.tasks_by_status['To Do'] }}</span>
+                        </div>
+                        <div class="col">
+                            <small class="text-muted d-block text-primary">In Progress</small>
+                            <span class="fw-bold fs-6 text-primary">{{ metrics.tasks_by_status['In Progress'] }}</span>
+                        </div>
+                        <div class="col">
+                            <small class="text-muted d-block">In Review</small>
+                            <span class="fw-bold fs-6">{{ metrics.tasks_by_status['In Review'] }}</span>
+                        </div>
+                        <div class="col">
+                            <small class="text-muted d-block text-success">Done</small>
+                            <span class="fw-bold fs-6 text-success">{{ metrics.tasks_by_status['Done'] }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- QA Verification & Testing Pass Rate -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 fs-6"><i class="bi bi-shield-check text-info me-2"></i>QA Test Execution & Verification Rate</h5>
+                    <a href="{{ url_for('qa.index') }}" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size: 0.75rem;">QA Workspace</a>
+                </div>
+                <div class="card-body p-3">
+                    <div class="row align-items-center">
+                        <div class="col-sm-6 text-center">
+                            <div style="height: 180px; position: relative;">
+                                <canvas id="qaChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 mt-3 mt-sm-0">
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="fw-semibold">Pass Rate:</span>
+                                    <span class="fw-bold text-success">{{ metrics.pass_rate }}%</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ metrics.pass_rate }}%;"></div>
+                                </div>
+                            </div>
+                            <ul class="list-unstyled small mb-0">
+                                <li class="d-flex justify-content-between py-1 border-bottom">
+                                    <span><i class="bi bi-check-circle-fill text-success me-1"></i>Passed</span>
+                                    <strong>{{ metrics.tests_passed }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-1 border-bottom">
+                                    <span><i class="bi bi-x-circle-fill text-danger me-1"></i>Failed</span>
+                                    <strong>{{ metrics.tests_failed }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-1 border-bottom">
+                                    <span><i class="bi bi-dash-circle text-secondary me-1"></i>Not Run (Untested)</span>
+                                    <strong>{{ metrics.tests_not_run }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-1">
+                                    <span><i class="bi bi-slash-circle text-warning me-1"></i>Blocked</span>
+                                    <strong>{{ metrics.tests_blocked }}</strong>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Defect Severity Breakdown -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 fs-6"><i class="bi bi-bug text-danger me-2"></i>Defects Life Cycle & Open Severities</h5>
+                    <a href="{{ url_for('qa.index', tab='bugs') }}" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.75rem;">Bugs List</a>
+                </div>
+                <div class="card-body p-3">
+                    <div style="height: 180px; position: relative;">
+                        <canvas id="bugsChart"></canvas>
+                    </div>
+                    <div class="row text-center mt-3 pt-2 border-top g-2">
+                        <div class="col">
+                            <small class="text-muted d-block">New</small>
+                            <span class="badge bg-danger">{{ metrics.bugs_by_status['New'] }}</span>
+                        </div>
+                        <div class="col">
+                            <small class="text-muted d-block">Assigned</small>
+                            <span class="badge bg-warning text-dark">{{ metrics.bugs_by_status['Assigned'] }}</span>
+                        </div>
+                        <div class="col">
+                            <small class="text-muted d-block">In Progress</small>
+                            <span class="badge bg-primary">{{ metrics.bugs_by_status['In Progress'] }}</span>
+                        </div>
+                        <div class="col">
+                            <small class="text-muted d-block">Resolved</small>
+                            <span class="badge bg-success">{{ metrics.bugs_by_status['Resolved'] }}</span>
+                        </div>
+                        <div class="col">
+                            <small class="text-muted d-block">Closed</small>
+                            <span class="badge bg-secondary">{{ metrics.bugs_by_status['Closed'] }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endif %}
+
+<!-- Step 1 Implementation Banner (Preserved for Architecture Specification) -->
+<div class="card border-0 bg-primary text-white shadow-sm mb-4">
+    <div class="card-body p-4">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-white text-primary fw-bold px-2 py-1">STEP 1 COMPLETE</span>
+                    <span class="text-white-50 small">&bull; Modular Core Initialized &bull; Steps 1–5 Operational</span>
+                </div>
+                <h3 class="fw-bold mb-2">Flask Application Factory & Modular Architecture Active</h3>
+                <p class="mb-0 text-white-50">
+                    The foundation of <strong>SE ProjectHub</strong> is fully scaffolded using the 3-tier Layered MVC pattern. 
+                    All modular Flask Blueprints are registered, SQLite Foreign Key integrity enforcement is active, and the live Project Management Analytics & RTM Matrix are operational.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+                <span class="badge bg-light text-dark fs-6 p-2 px-3 shadow-sm">
+                    <i class="bi bi-check2-circle text-success me-1"></i> Step 5 Analytics & RTM Active
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Architecture & SE Principles Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card h-100 border-0 shadow-sm border-start border-primary border-4">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold text-uppercase">Architectural Style</div>
+                <h5 class="fw-bold mt-1 mb-2">Layered MVC</h5>
+                <p class="card-text small text-secondary">
+                    Separation of Presentation (Bootstrap/Jinja2), Application Controller (Blueprints), and Data Access (SQLAlchemy).
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card h-100 border-0 shadow-sm border-start border-success border-4">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold text-uppercase">Database Integrity</div>
+                <h5 class="fw-bold mt-1 mb-2">SQLite Foreign Keys</h5>
+                <p class="card-text small text-secondary">
+                    Activated via engine event listener (<code>PRAGMA foreign_keys=ON</code>) to guarantee relational integrity across tables.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card h-100 border-0 shadow-sm border-start border-warning border-4">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold text-uppercase">Security Baseline</div>
+                <h5 class="fw-bold mt-1 mb-2">Session Hardening</h5>
+                <p class="card-text small text-secondary">
+                    <code>HttpOnly</code> cookies to mitigate XSS, <code>SameSite=Lax</code> for CSRF protection, and Scrypt password hashing.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card h-100 border-0 shadow-sm border-start border-info border-4">
+            <div class="card-body">
+                <div class="text-muted small fw-semibold text-uppercase">SE Methodology</div>
+                <h5 class="fw-bold mt-1 mb-2">Agile Scrum & RTM</h5>
+                <p class="card-text small text-secondary">
+                    Requirements, Kanban boards, Risk Matrix, Testing, Velocity tracking, and end-to-end Traceability reporting.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Modules Section (10 Modules Academic Syllabus Mapping) -->
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">Project Architecture Modules (10 Modules)</h4>
+        <span class="text-muted small">Academic Syllabus Mapping</span>
+    </div>
+
+    <div class="row g-3">
+        {% for mod in modules %}
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100 border-0 shadow-sm module-card">
+                <div class="card-body p-3 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="module-icon-box bg-light text-primary rounded p-2">
+                            <i class="bi {{ mod.icon }} fs-4"></i>
+                        </div>
+                        <span class="badge {{ mod.badge }} small">{{ mod.status }}</span>
+                    </div>
+                    <h5 class="card-title fw-semibold mb-1 fs-6">
+                        <span class="text-muted small me-1">M{{ mod.id }}.</span>{{ mod.name }}
+                    </h5>
+                    <p class="card-text small text-secondary flex-grow-1">
+                        {{ mod.desc }}
+                    </p>
+                    <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center">
+                        <small class="text-muted">Module #{{ mod.id }}</small>
+                        {% if mod.id == 9 or mod.id == 10 %}
+                        <a href="{{ url_for('reports.index') }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.75rem;">
+                            View Module <i class="bi bi-arrow-right"></i>
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('projects.index') }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.75rem;">
+                            View Spec <i class="bi bi-arrow-right"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js CDN for interactive visual graphs -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% if metrics and metrics.has_projects %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Requirements MoSCoW Chart
+    const reqCtx = document.getElementById('requirementsChart');
+    if (reqCtx) {
+        new Chart(reqCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Must Have', 'Should Have', 'Could Have', "Won't Have"],
+                datasets: [{
+                    data: [
+                        {{ metrics.requirements_by_priority['Must Have'] }},
+                        {{ metrics.requirements_by_priority['Should Have'] }},
+                        {{ metrics.requirements_by_priority['Could Have'] }},
+                        {{ metrics.requirements_by_priority["Won't Have"] }}
+                    ],
+                    backgroundColor: ['#dc3545', '#ffc107', '#0dcaf0', '#6c757d'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+
+    // 2. Kanban Tasks Chart
+    const kanbanCtx = document.getElementById('kanbanChart');
+    if (kanbanCtx) {
+        new Chart(kanbanCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Backlog', 'To Do', 'In Progress', 'In Review', 'Done'],
+                datasets: [{
+                    label: 'Tasks',
+                    data: [
+                        {{ metrics.tasks_by_status['Backlog'] }},
+                        {{ metrics.tasks_by_status['To Do'] }},
+                        {{ metrics.tasks_by_status['In Progress'] }},
+                        {{ metrics.tasks_by_status['In Review'] }},
+                        {{ metrics.tasks_by_status['Done'] }}
+                    ],
+                    backgroundColor: ['#6c757d', '#0d6efd', '#ffc107', '#0dcaf0', '#198754'],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0 } }
+                }
+            }
+        });
+    }
+
+    // 3. QA Test Results Chart
+    const qaCtx = document.getElementById('qaChart');
+    if (qaCtx) {
+        new Chart(qaCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Passed', 'Failed', 'Not Run', 'Blocked'],
+                datasets: [{
+                    data: [
+                        {{ metrics.tests_passed }},
+                        {{ metrics.tests_failed }},
+                        {{ metrics.tests_not_run }},
+                        {{ metrics.tests_blocked }}
+                    ],
+                    backgroundColor: ['#198754', '#dc3545', '#6c757d', '#ffc107'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    // 4. Bugs Severity Chart
+    const bugsCtx = document.getElementById('bugsChart');
+    if (bugsCtx) {
+        new Chart(bugsCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Blocker', 'Major', 'Minor', 'Trivial'],
+                datasets: [{
+                    label: 'Open Defects',
+                    data: [
+                        {{ metrics.bugs_by_severity['Blocker'] }},
+                        {{ metrics.bugs_by_severity['Major'] }},
+                        {{ metrics.bugs_by_severity['Minor'] }},
+                        {{ metrics.bugs_by_severity['Trivial'] }}
+                    ],
+                    backgroundColor: ['#212529', '#dc3545', '#ffc107', '#6c757d'],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0 } }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

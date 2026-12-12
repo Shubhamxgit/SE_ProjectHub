@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ risk.risk_code }} - {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('risks.index', project_id=project.id) }}">Risk Register</a></li>
+                <li class="breadcrumb-item active">Edit {{ risk.risk_code }}</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Edit Risk: {{ risk.risk_code }}
+        </h1>
+        <p class="text-muted small mb-0">Update risk ratings, mitigation strategies, or lifecycle status.</p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('risks.index', project_id=project.id) }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Register
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+
+                <form method="POST" action="{{ url_for('risks.edit', risk_id=risk.id, project_id=project.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label fw-semibold small">Risk Title / Hazard <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" value="{{ risk.title }}" required>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label for="category" class="form-label fw-semibold small">Category <span class="text-danger">*</span></label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="Technical" {% if risk.category == 'Technical' %}selected{% endif %}>Technical (Code, DB, API)</option>
+                                <option value="Schedule" {% if risk.category == 'Schedule' %}selected{% endif %}>Schedule (Deadlines, Delays)</option>
+                                <option value="Resource" {% if risk.category == 'Resource' %}selected{% endif %}>Resource (Team availability)</option>
+                                <option value="Operational" {% if risk.category == 'Operational' %}selected{% endif %}>Operational (Deployment, Environment)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="probability" class="form-label fw-semibold small">Probability (1 to 5) <span class="text-danger">*</span></label>
+                            <select class="form-select" id="probability" name="probability" required>
+                                <option value="1" {% if risk.probability == 1 %}selected{% endif %}>1 - Rare (< 10%)</option>
+                                <option value="2" {% if risk.probability == 2 %}selected{% endif %}>2 - Unlikely (10-30%)</option>
+                                <option value="3" {% if risk.probability == 3 %}selected{% endif %}>3 - Moderate (30-50%)</option>
+                                <option value="4" {% if risk.probability == 4 %}selected{% endif %}>4 - Likely (50-80%)</option>
+                                <option value="5" {% if risk.probability == 5 %}selected{% endif %}>5 - Frequent (> 80%)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="impact" class="form-label fw-semibold small">Impact (1 to 5) <span class="text-danger">*</span></label>
+                            <select class="form-select" id="impact" name="impact" required>
+                                <option value="1" {% if risk.impact == 1 %}selected{% endif %}>1 - Negligible</option>
+                                <option value="2" {% if risk.impact == 2 %}selected{% endif %}>2 - Minor</option>
+                                <option value="3" {% if risk.impact == 3 %}selected{% endif %}>3 - Moderate</option>
+                                <option value="4" {% if risk.impact == 4 %}selected{% endif %}>4 - Major</option>
+                                <option value="5" {% if risk.impact == 5 %}selected{% endif %}>5 - Critical</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="owner_id" class="form-label fw-semibold small">Risk Custodian / Assignee</label>
+                            <select class="form-select" id="owner_id" name="owner_id">
+                                <option value="">Unassigned</option>
+                                {% for m in members %}
+                                    <option value="{{ m.user.id }}" {% if risk.owner_id == m.user.id %}selected{% endif %}>
+                                        {{ m.user.full_name }} ({{ m.project_role }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="status" class="form-label fw-semibold small">Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="Identified" {% if risk.status == 'Identified' %}selected{% endif %}>Identified</option>
+                                <option value="Open" {% if risk.status == 'Open' %}selected{% endif %}>Open (Active concern)</option>
+                                <option value="Mitigated" {% if risk.status == 'Mitigated' %}selected{% endif %}>Mitigated (Plan active)</option>
+                                <option value="Closed" {% if risk.status == 'Closed' %}selected{% endif %}>Closed</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-semibold small">Hazard Description & Symptoms <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="3" required>{{ risk.description }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="mitigation" class="form-label fw-semibold small">Preventative Mitigation Strategy <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="mitigation" name="mitigation" rows="3" required>{{ risk.mitigation }}</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="contingency" class="form-label fw-semibold small">Contingency Plan</label>
+                        <textarea class="form-control" id="contingency" name="contingency" rows="2">{{ risk.contingency or '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{{ url_for('risks.index', project_id=project.id) }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i>Save Risk Changes
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Execute {{ tc.tc_code }} - {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('qa.index', project_id=project.id) }}">QA Testing</a></li>
+                <li class="breadcrumb-item active">Execute {{ tc.tc_code }}</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-play-circle text-primary me-2"></i>Execute Test Case: {{ tc.tc_code }}
+        </h1>
+        <p class="text-muted small mb-0">Record test verification outcome, actual results, and auto-generate defect tickets on failure.</p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('qa.index', project_id=project.id) }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Suite
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Test Case Specification Reference -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-file-earmark-text text-primary me-2"></i>Test Specification</h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="mb-3">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">{{ tc.tc_code }}</span>
+                    <h5 class="fw-bold text-dark mt-1">{{ tc.title }}</h5>
+                </div>
+
+                {% if tc.requirement %}
+                <div class="p-2 bg-light rounded small mb-3">
+                    <strong>Linked Requirement:</strong>
+                    <span class="badge bg-info-subtle text-info border ms-1">{{ tc.requirement.req_code }}</span>
+                    <div class="text-muted mt-1">{{ tc.requirement.title }}</div>
+                </div>
+                {% endif %}
+
+                <div class="mb-3 small">
+                    <strong class="text-muted d-block mb-1">Pre-Conditions:</strong>
+                    <div class="p-2 bg-light rounded text-secondary">{{ tc.pre_conditions or 'None specified.' }}</div>
+                </div>
+
+                <div class="mb-3 small">
+                    <strong class="text-muted d-block mb-1">Test Steps:</strong>
+                    <div class="p-2 bg-light rounded text-secondary" style="white-space: pre-line;">{{ tc.test_steps }}</div>
+                </div>
+
+                <div class="small">
+                    <strong class="text-muted d-block mb-1">Expected Result:</strong>
+                    <div class="p-2 bg-success-subtle rounded text-dark" style="white-space: pre-line;">{{ tc.expected_result }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Execution Form -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-clipboard-check text-primary me-2"></i>Execution Outcome</h5>
+            </div>
+            <div class="card-body p-4">
+
+                <form method="POST" action="{{ url_for('qa.execute_test_case', tc_id=tc.id, project_id=project.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <!-- Execution Status Radios -->
+                    <label class="form-label fw-semibold small mb-2">Test Execution Status <span class="text-danger">*</span></label>
+                    <div class="d-flex gap-3 mb-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="status" id="statusPassed" value="Passed" checked>
+                            <label class="form-check-label fw-semibold text-success" for="statusPassed">
+                                <i class="bi bi-check-circle-fill me-1"></i>Passed
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="status" id="statusFailed" value="Failed">
+                            <label class="form-check-label fw-semibold text-danger" for="statusFailed">
+                                <i class="bi bi-x-circle-fill me-1"></i>Failed (Defect)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="status" id="statusBlocked" value="Blocked">
+                            <label class="form-check-label fw-semibold text-warning" for="statusBlocked">
+                                <i class="bi bi-slash-circle-fill me-1"></i>Blocked
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="actual_result" class="form-label fw-semibold small">Actual Execution Result / Symptoms</label>
+                        <textarea class="form-control" id="actual_result" name="actual_result" rows="4" 
+                                  placeholder="Document the observed system behavior, console logs, or crash trace (if any)...">{{ tc.actual_result or '' }}</textarea>
+                    </div>
+
+                    <div class="alert alert-warning small mb-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="create_bug_auto" id="create_bug_auto" value="yes" checked>
+                            <label class="form-check-label fw-semibold" for="create_bug_auto">
+                                <i class="bi bi-bug me-1"></i>Automated Defect Linkage: Automatically create a linked Bug in the Defect Register if this test Fails.
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{{ url_for('qa.index', project_id=project.id) }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i>Record Execution
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

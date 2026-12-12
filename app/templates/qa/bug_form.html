@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Log Defect - {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('qa.index', project_id=project.id, tab='bugs') }}">QA & Defects</a></li>
+                <li class="breadcrumb-item active">Log Defect</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-bug-fill text-danger me-2"></i>Log Software Defect
+        </h1>
+        <p class="text-muted small mb-0">Document a defect or bug report with traceability links to requirements, tasks, and test cases.</p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('qa.index', project_id=project.id, tab='bugs') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Bug Register
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+
+                <form method="POST" action="{{ url_for('qa.create_bug', project_id=project.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label fw-semibold small">Defect Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               value="{{ title or '' }}" placeholder="e.g. CSRF token validation fails on student registration form" required autofocus>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="severity" class="form-label fw-semibold small">Severity Level <span class="text-danger">*</span></label>
+                            <select class="form-select" id="severity" name="severity">
+                                <option value="Blocker">Blocker (Prevents testing or critical system failure)</option>
+                                <option value="Major" selected>Major (Core feature impaired)</option>
+                                <option value="Minor">Minor (Non-critical issue or cosmetic error)</option>
+                                <option value="Trivial">Trivial (Minor annoyance or typo)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="priority" class="form-label fw-semibold small">Priority <span class="text-danger">*</span></label>
+                            <select class="form-select" id="priority" name="priority">
+                                <option value="Critical">Critical (Immediate fix required)</option>
+                                <option value="High">High (Resolve in current sprint)</option>
+                                <option value="Medium" selected>Medium (Standard queue)</option>
+                                <option value="Low">Low (Backlog / Low impact)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label for="requirement_id" class="form-label fw-semibold small">Linked Requirement (RTM)</label>
+                            <select class="form-select" id="requirement_id" name="requirement_id">
+                                <option value="">No Direct Requirement</option>
+                                {% for req in requirements %}
+                                    <option value="{{ req.id }}">{{ req.req_code }}: {{ req.title|truncate(35) }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="task_id" class="form-label fw-semibold small">Linked Task (Kanban)</label>
+                            <select class="form-select" id="task_id" name="task_id">
+                                <option value="">No Direct Task</option>
+                                {% for tsk in tasks %}
+                                    <option value="{{ tsk.id }}">{{ tsk.task_code }}: {{ tsk.title|truncate(35) }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="test_case_id" class="form-label fw-semibold small">Linked Test Case (QA)</label>
+                            <select class="form-select" id="test_case_id" name="test_case_id">
+                                <option value="">No Direct Test Case</option>
+                                {% for tc in test_cases %}
+                                    <option value="{{ tc.id }}">{{ tc.tc_code }}: {{ tc.title|truncate(35) }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="assigned_to" class="form-label fw-semibold small">Assign To Developer</label>
+                        <select class="form-select" id="assigned_to" name="assigned_to">
+                            <option value="">Unassigned</option>
+                            {% for m in members %}
+                                <option value="{{ m.user.id }}">{{ m.user.full_name }} ({{ m.project_role }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="description" class="form-label fw-semibold small">Defect Description & Steps to Reproduce <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="5" 
+                                  placeholder="1. Steps to reproduce&#10;2. Observed behavior&#10;3. Expected behavior&#10;4. Error trace or browser log" required>{{ description or '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{{ url_for('qa.index', project_id=project.id, tab='bugs') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-danger px-4 shadow-sm">
+                            <i class="bi bi-bug-fill me-1"></i>Log Defect
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

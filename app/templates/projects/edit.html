@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ project.title }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.index') }}">Projects</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></li>
+                <li class="breadcrumb-item active">Edit</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Edit Project Specifications
+        </h1>
+        <p class="text-muted small mb-0">Update metadata and academic scope for {{ project.title }}.</p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('projects.detail', project_id=project.id) }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Workspace
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+
+                <form method="POST" action="{{ url_for('projects.edit', project_id=project.id) }}">
+                    <!-- CSRF Token -->
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <!-- Basic Project Information -->
+                    <h5 class="fw-bold text-primary mb-3"><i class="bi bi-info-circle me-2"></i>Project Fundamentals</h5>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-8">
+                            <label for="title" class="form-label fw-semibold small">Project Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="title" name="title" 
+                                   value="{{ project.title }}" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="domain" class="form-label fw-semibold small">Academic Domain <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="domain" name="domain" 
+                                   value="{{ project.domain }}" required>
+                        </div>
+                    </div>
+
+                    <!-- Status and Repository -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label for="status" class="form-label fw-semibold small">Lifecycle Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="Planning" {% if project.status == 'Planning' %}selected{% endif %}>Planning</option>
+                                <option value="In Progress" {% if project.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                <option value="Under Review" {% if project.status == 'Under Review' %}selected{% endif %}>Under Review</option>
+                                <option value="Completed" {% if project.status == 'Completed' %}selected{% endif %}>Completed</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-8">
+                            <label for="repo_url" class="form-label fw-semibold small">Git Repository URL</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-git"></i></span>
+                                <input type="url" class="form-control border-start-0 ps-0" id="repo_url" name="repo_url" 
+                                       value="{{ project.repo_url or '' }}" placeholder="https://github.com/team/repo">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Timeline -->
+                    <h5 class="fw-bold text-primary mb-3 pt-3 border-top"><i class="bi bi-calendar3 me-2"></i>Academic Timeline</h5>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="start_date" class="form-label fw-semibold small">Project Start Date</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" 
+                                   value="{{ project.start_date.strftime('%Y-%m-%d') if project.start_date else '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="end_date" class="form-label fw-semibold small">Target Submission / Viva Date</label>
+                            <input type="date" class="form-control" id="end_date" name="end_date" 
+                                   value="{{ project.end_date.strftime('%Y-%m-%d') if project.end_date else '' }}">
+                        </div>
+                    </div>
+
+                    <!-- Scope and Objectives -->
+                    <h5 class="fw-bold text-primary mb-3 pt-3 border-top"><i class="bi bi-file-text me-2"></i>Scope & Objectives</h5>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-semibold small">Project Abstract / Overview</label>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ project.description or '' }}</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="objectives" class="form-label fw-semibold small">Key Learning & Project Objectives</label>
+                        <textarea class="form-control" id="objectives" name="objectives" rows="3">{{ project.objectives or '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{{ url_for('projects.detail', project_id=project.id) }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i>Save Changes
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

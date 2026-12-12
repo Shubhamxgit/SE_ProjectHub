@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Update Bug {{ bug.bug_code }} - {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('qa.index', project_id=project.id, tab='bugs') }}">QA & Defects</a></li>
+                <li class="breadcrumb-item active">Update {{ bug.bug_code }}</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold text-dark mb-0">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Update Defect: {{ bug.bug_code }}
+        </h1>
+        <p class="text-muted small mb-0">Modify defect status, severity, priority, or developer assignment.</p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('qa.index', project_id=project.id, tab='bugs') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Bug Register
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+
+                <form method="POST" action="{{ url_for('qa.edit_bug', bug_id=bug.id, project_id=project.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label fw-semibold small">Defect Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               value="{{ bug.title }}" required autofocus>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label for="severity" class="form-label fw-semibold small">Severity Level <span class="text-danger">*</span></label>
+                            <select class="form-select" id="severity" name="severity">
+                                <option value="Blocker" {% if bug.severity == 'Blocker' %}selected{% endif %}>Blocker</option>
+                                <option value="Major" {% if bug.severity == 'Major' %}selected{% endif %}>Major</option>
+                                <option value="Minor" {% if bug.severity == 'Minor' %}selected{% endif %}>Minor</option>
+                                <option value="Trivial" {% if bug.severity == 'Trivial' %}selected{% endif %}>Trivial</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="priority" class="form-label fw-semibold small">Priority <span class="text-danger">*</span></label>
+                            <select class="form-select" id="priority" name="priority">
+                                <option value="Critical" {% if bug.priority == 'Critical' %}selected{% endif %}>Critical</option>
+                                <option value="High" {% if bug.priority == 'High' %}selected{% endif %}>High</option>
+                                <option value="Medium" {% if bug.priority == 'Medium' %}selected{% endif %}>Medium</option>
+                                <option value="Low" {% if bug.priority == 'Low' %}selected{% endif %}>Low</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="status" class="form-label fw-semibold small">Defect Status <span class="text-danger">*</span></label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="New" {% if bug.status == 'New' %}selected{% endif %}>New</option>
+                                <option value="Assigned" {% if bug.status == 'Assigned' %}selected{% endif %}>Assigned</option>
+                                <option value="In Progress" {% if bug.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                <option value="Resolved" {% if bug.status == 'Resolved' %}selected{% endif %}>Resolved (Ready for Retest)</option>
+                                <option value="Closed" {% if bug.status == 'Closed' %}selected{% endif %}>Closed</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="assigned_to" class="form-label fw-semibold small">Assigned Developer</label>
+                        <select class="form-select" id="assigned_to" name="assigned_to">
+                            <option value="">Unassigned</option>
+                            {% for m in members %}
+                                <option value="{{ m.user.id }}" {% if bug.assigned_to == m.user.id %}selected{% endif %}>
+                                    {{ m.user.full_name }} ({{ m.project_role }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="description" class="form-label fw-semibold small">Defect Details & Resolution Notes <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="5" required>{{ bug.description }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="{{ url_for('qa.index', project_id=project.id, tab='bugs') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i>Save Changes
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
